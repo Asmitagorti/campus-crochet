@@ -1,6 +1,8 @@
 export function afterGoogleDestination(requested: string | null, isAdmin: boolean): string | null {
   if (requested === "/admin") return isAdmin ? "/admin" : "/account";
   if (requested === "/account" || requested === "/vote") return requested;
+  if (requested && /^\/custom-orders\/offer\/[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(requested))
+    return requested;
   if (requested?.startsWith("/checkout")) {
     const url = new URL(requested, "https://campus-crochet.invalid");
     if (url.origin !== "https://campus-crochet.invalid" || url.pathname !== "/checkout") return null;

@@ -7,13 +7,14 @@ export type OrderEmailOrder = {
   totalPaise: number;
   subtotalPaise?: number;
   deliveryPaise?: number;
+  customTimeline?: string | null;
 };
 
 export type OrderEmailTemplate = { subject: string; body: string };
-export type EmailKind = "confirmation" | "shipping" | "received";
+export type EmailKind = "confirmation" | "custom_confirmation" | "shipping" | "received";
 
 export function parseEmailKind(value: unknown): EmailKind {
-  if (value === "confirmation" || value === "shipping" || value === "received") return value;
+  if (value === "confirmation" || value === "custom_confirmation" || value === "shipping" || value === "received") return value;
   throw Error("Choose a valid email type.");
 }
 
@@ -38,6 +39,29 @@ Thank you so much for supporting my small business and choosing something handma
 ${trackingReminder}
 
 If you have any questions along the way, feel free to reach out at [support@campus-crochet.tech](mailto:support@campus-crochet.tech).
+
+With love and a little bit of yarn,
+**Asmita**
+Founder & Maker, Campus Crochet 🧶
+
+[campus-crochet.tech](https://campus-crochet.tech)`,
+};
+
+export const defaultCustomOrderEmailTemplate: OrderEmailTemplate = {
+  subject: "Yay! Your Campus Crochet custom order is confirmed! 🧶",
+  body: `Hii {user_name}!
+
+Your custom order for **{item_name}** has been placed and received! 💌
+
+I'm Asmita, the person behind Campus Crochet, and I'll be making this piece especially for you.
+
+The making time we agreed on is **{making_time}**. I'll personally email you when your finished piece is shipped.
+
+Thank you for trusting me with your idea and supporting something handmade. I can't wait for you to see it!
+
+${trackingReminder}
+
+If you have a question, reach me at [support@campus-crochet.tech](mailto:support@campus-crochet.tech).
 
 With love and a little bit of yarn,
 **Asmita**
@@ -105,6 +129,7 @@ Founder & Maker, Campus Crochet 🧶
 
 export const defaultEmailTemplates: Record<EmailKind, OrderEmailTemplate> = {
   confirmation: defaultOrderEmailTemplate,
+  custom_confirmation: defaultCustomOrderEmailTemplate,
   shipping: defaultShippingEmailTemplate,
   received: defaultReceivedEmailTemplate,
 };
@@ -123,10 +148,12 @@ export function validateEmailTemplate(kind: EmailKind, input: unknown): OrderEma
     throw Error("Enter a single-line email subject under 160 characters.");
   if (typeof value.body !== "string" || !value.body.trim() || value.body.length > 10000)
     throw Error("Enter an email message under 10,000 characters.");
-  for (const token of kind === "shipping" ? ["user_name", "item_name", "courier_name", "tracking_id"] : ["user_name", "item_name"])
+  for (const token of kind === "shipping" ? ["user_name", "item_name", "courier_name", "tracking_id"]
+    : kind === "custom_confirmation" ? ["user_name", "item_name", "making_time"] : ["user_name", "item_name"])
     if (!value.body.includes(`{${token}}`)) throw Error(`Keep {${token}} in the email message.`);
   const unknown = `${value.subject}\n${value.body}`.match(/\{[a-z_]+\}/g)?.find((token) =>
-    !["{user_name}", "{item_name}", ...(kind === "shipping" ? ["{courier_name}", "{tracking_id}"] : [])].includes(token));
+    !["{user_name}", "{item_name}", ...(kind === "shipping" ? ["{courier_name}", "{tracking_id}"] : []),
+      ...(kind === "custom_confirmation" ? ["{making_time}"] : [])].includes(token));
   if (unknown) throw Error(`Unsupported placeholder ${unknown}.`);
   return { subject: value.subject.trim(), body: value.body.trim() };
 }
@@ -143,9 +170,9 @@ function itemNames(order: OrderEmailOrder) {
 type ShippingDetails = { courierName: string; trackingId: string };
 
 function fillPlaceholders(value: string, order: OrderEmailOrder, html: boolean, details?: ShippingDetails) {
-  return value.replace(/\{(user_name|item_name|courier_name|tracking_id)\}/g, (_token, key: string) => {
+  return value.replace(/\{(user_name|item_name|courier_name|tracking_id|making_time)\}/g, (_token, key: string) => {
     const replacement = key === "user_name" ? order.name : key === "item_name" ? itemNames(order)
-      : key === "courier_name" ? details?.courierName || "" : details?.trackingId || "";
+      : key === "courier_name" ? details?.courierName || "" : key === "making_time" ? order.customTimeline || "the time agreed in your offer" : details?.trackingId || "";
     return html ? key === "item_name" ? `<strong>${escapeHtml(replacement)}</strong>` : escapeHtml(replacement) : replacement;
   });
 }

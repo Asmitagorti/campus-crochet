@@ -23,4 +23,5 @@ test("private account and payment routes are excluded from Google Analytics", ()
   assert.equal(isTrackablePage("/account"), false);
   assert.equal(isTrackablePage("/admin/orders"), false);
   assert.equal(isTrackablePage("/checkout"), false);
+  assert.equal(isTrackablePage("/custom-orders/offer/8f213e3e-5de7-428b-b9b4-673da29dbdd2"), false);
 });

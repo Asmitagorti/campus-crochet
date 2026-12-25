@@ -13,6 +13,7 @@ import StudioShopPreview from "./studio-shop-preview";
 import StudioEmails from "./studio-emails";
 import StudioOrderFulfillment from "./studio-order-fulfillment";
 import StudioOrderMessages from "./studio-order-messages";
+import StudioCustomOrders from "./studio-custom-orders";
 import { personalizationSummary } from "./gift-personalization";
 import type { GiftPersonalization } from "@/lib/personalization";
 import { colorGallery, withColorGallery, productCover } from "@/lib/personalization";
@@ -39,6 +40,7 @@ type StudioOrder = {
   mode?: string;
   id: string;
   receipt: string;
+  customOfferId?: string | null;
   version: number;
   amount: number;
   subtotalPaise: number;
@@ -61,6 +63,7 @@ type StudioOrder = {
     deliveryPin?: string;
     pickup?: string;
     note?: string;
+    customTimeline?: string;
   };
   items: { name: string; quantity: number; price: number; personalizations?: GiftPersonalization[] }[];
   paymentId?: string | null;
@@ -418,6 +421,7 @@ export default function Studio() {
         {[
           { id: "shop-setup", Icon: ShoppingBag },
           { id: "products", Icon: Package },
+          { id: "custom-orders", Icon: Heart },
           { id: "polls", Icon: Heart },
           { id: "analytics", Icon: Heart },
           { id: "delivery", Icon: Package },
@@ -446,6 +450,7 @@ export default function Studio() {
           {error}
         </p>
       )}
+      {tab === "custom-orders" && <StudioCustomOrders />}
       {notice && (
         <p className="studio-notice" role="status">
           <Check size={15} />
@@ -824,7 +829,7 @@ export default function Studio() {
             <article className="studio-record" key={o.id}>
               <div className="editor-top">
                 <h3>
-                  {o.receipt} {o.mode === "test" && <small>· TEST</small>}
+                  {o.receipt} {o.mode === "test" && <small>· TEST</small>} {o.customOfferId && <small>· CUSTOM</small>}
                 </h3>
                 <span className="status-pill">{orderProgress(o.status, o.fulfillment, o.receivedAt).label}</span>
                 <strong>{money(o.amount / 100)}</strong>
@@ -839,6 +844,7 @@ export default function Studio() {
                 {o.customer.city && <p>Town / city: {o.customer.city}</p>}
                 {o.customer.state && <p>State: {o.customer.state}</p>}
                 {o.customer.landmark && <p>Landmark: {o.customer.landmark}</p>}
+                {o.customOfferId && <p>Custom offer: {o.customOfferId}{typeof o.customer.customTimeline === "string" ? ` · Agreed making time: ${o.customer.customTimeline}` : ""}</p>}
                 {o.items.map((i, index) => <div className="studio-order-item" key={index}>
                   <strong>{i.name} × {i.quantity} · {money(i.price * i.quantity)}</strong>
                   {i.personalizations?.map((choice, choiceIndex) => personalizationSummary(choice).length > 0 && <div className="personalization-summary" key={choiceIndex}>

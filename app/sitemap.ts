@@ -8,6 +8,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     "",
     mode === "poll" ? "/vote" : "/shop",
+    ...(mode === "shop" ? ["/custom-orders"] : []),
     "/about",
     "/contact",
     "/journey",

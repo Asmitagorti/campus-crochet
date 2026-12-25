@@ -21,6 +21,7 @@ export function safePageLocation(origin: string, path: string): string {
 }
 
 export function isTrackablePage(pathname: string): boolean {
+  if (pathname.startsWith("/custom-orders/offer/")) return false;
   return !["/account", "/admin", "/checkout", "/orders"].some(
     (privatePath) => pathname === privatePath || pathname.startsWith(`${privatePath}/`),
   );

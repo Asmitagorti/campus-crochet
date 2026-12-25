@@ -24,7 +24,7 @@ export async function GET(request: Request) {
     const db = adminDatabase();
     const [products, settings, orders, messages, journey, draftState, runtimeState, pollRows, pollSettingsRow] = await Promise.all([
       loadDraftProducts(), loadDraftSettings(),
-      allRows("orders", "order_id,receipt_number,total_price,subtotal_paise,postage_paise,delivery_paise,delivery_pin,payment_status,order_status,received_at,ordered_at,version,razorpay_payment_id,customer_snapshot,delivery_choice,delivery_address,order_items(quantity,price_at_purchase,product_name_at_purchase,products(slug,name))", "ordered_at"),
+      allRows("orders", "order_id,receipt_number,custom_offer_id,total_price,subtotal_paise,postage_paise,delivery_paise,delivery_pin,payment_status,order_status,received_at,ordered_at,version,razorpay_payment_id,customer_snapshot,delivery_choice,delivery_address,order_items(quantity,price_at_purchase,product_name_at_purchase,products(slug,name))", "ordered_at"),
       allRows("support_tickets", "id,name,email,subject,message,status,created_at", "created_at"),
       db.from("shop_journey_drafts").select("slug,data,published,revision").order("updated_at", { ascending: false }),
       db.from("shop_draft_state").select("dirty,revision,last_published_at").eq("id", true).single(),
@@ -59,6 +59,7 @@ export async function GET(request: Request) {
         return {
           id: row.order_id,
           receipt: row.receipt_number || row.order_id,
+          customOfferId: row.custom_offer_id || null,
           amount: Math.round(Number(row.total_price || 0) * 100),
           subtotalPaise: Number(row.subtotal_paise ?? Math.round(Number(row.total_price || 0) * 100)),
           deliveryPaise: Number(row.delivery_paise || 0),
@@ -73,7 +74,8 @@ export async function GET(request: Request) {
             deliveryAddress: row.delivery_address || customer.deliveryAddress,
             deliveryPin: row.delivery_pin || customer.deliveryPin,
             addressLine1: customer.addressLine1, areaStreet: customer.areaStreet,
-            city: customer.city, state: customer.state, landmark: customer.landmark },
+            city: customer.city, state: customer.state, landmark: customer.landmark,
+            customTimeline: customer.customTimeline },
           items: ((row.order_items || []) as { quantity: number; price_at_purchase: number; product_name_at_purchase?: string; products: { slug?: string; name?: string } | null }[])
             .map((item) => ({ name: item.product_name_at_purchase || item.products?.name || "Handmade piece", quantity: Number(item.quantity), price: Number(item.price_at_purchase),
               personalizations: savedPersonalizations(customer, item.products?.slug || "") })),

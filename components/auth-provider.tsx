@@ -11,7 +11,7 @@ type AuthState = {
   ready: boolean;
   admin: boolean;
   error: string;
-  login: (destination?: "/admin" | "/vote" | "/checkout") => Promise<void>;
+  login: (destination?: "/admin" | "/vote" | "/checkout" | `/custom-orders/offer/${string}`) => Promise<void>;
   logout: () => Promise<void>;
   token: () => Promise<string>;
 };
@@ -97,7 +97,7 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
     });
     return () => { subscription.unsubscribe(); generation.current++; };
   }, [sync]);
-  async function login(destination?: "/admin" | "/vote" | "/checkout") {
+  async function login(destination?: "/admin" | "/vote" | "/checkout" | `/custom-orders/offer/${string}`) {
     setError("");
     sessionStorage.setItem("campus-after-google", destination === "/checkout"
       ? `/checkout${window.location.pathname === "/checkout" ? window.location.search : ""}`

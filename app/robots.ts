@@ -4,7 +4,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: "*",
       allow: "/",
-      disallow: ["/studio", "/account", "/checkout", "/api/"],
+      disallow: ["/studio", "/account", "/checkout", "/custom-orders/offer/", "/api/"],
     },
     sitemap: `${process.env.SITE_ORIGIN || "https://campus-crochet.tech"}/sitemap.xml`,
   };

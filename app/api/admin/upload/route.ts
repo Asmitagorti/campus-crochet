@@ -34,8 +34,8 @@ export async function POST(request: Request) {
       (file.type === "image/avif" && bytes.toString("ascii", 4, 8) === "ftyp");
     if (!valid) throw Error("This file does not look like a supported image.");
     const purpose = form.get("purpose");
-    if (purpose !== null && purpose !== "poll") throw Error("Invalid photo destination.");
-    const path = `${purpose === "poll" ? "poll" : "admin"}/${randomUUID()}.${file.type === "image/jpeg" ? "jpg" : file.type.slice(6)}`;
+    if (purpose !== null && purpose !== "poll" && purpose !== "custom") throw Error("Invalid photo destination.");
+    const path = `${purpose === "poll" ? "poll" : purpose === "custom" ? "custom" : "admin"}/${randomUUID()}.${file.type === "image/jpeg" ? "jpg" : file.type.slice(6)}`;
     const bucket = adminDatabase().storage.from("product_images");
     const { error } = await bucket.upload(path, bytes, {
       contentType: file.type, cacheControl: "31536000", upsert: false,

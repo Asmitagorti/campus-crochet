@@ -53,6 +53,7 @@ export function useShop() {
 const links = [
   ["Home", "/"],
   ["Shop", "/shop"],
+  ["Custom Orders", "/custom-orders"],
   ["About", "/about"],
   ["Journey", "/journey"],
   ["Contact", "/contact"],
@@ -394,7 +395,7 @@ export default function SiteShell({
               <span>{settings.brand}</span>
             </Link>
             <nav className={menu ? "open" : ""} aria-label="Main navigation">
-              {links.map(([name, href]) => (
+              {links.filter(([, href]) => mode === "shop" || href !== "/custom-orders").map(([name, href]) => (
                 <Link
                   key={href}
                   href={mode === "poll" && href === "/shop" ? "/vote" : href}

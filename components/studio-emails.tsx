@@ -10,12 +10,14 @@ import {
 
 const previewOrder = {
   id: "PREVIEW", registeredEmail: "customer@example.com", name: "Asha",
+  customTimeline: "3 weeks after payment",
   address: "Sample delivery address",
   items: [{ name: "Crochet flower", quantity: 1, price: 399 }], totalPaise: 39900,
 };
 
 const editors: { kind: EmailKind; title: string; help: string }[] = [
   { kind: "confirmation", title: "1. Order confirmation", help: "Sent automatically after a verified payment. Saving affects future unsent confirmations." },
+  { kind: "custom_confirmation", title: "Custom order confirmation", help: "Sent automatically once a private custom offer is paid. Its making time comes from your agreed offer." },
   { kind: "shipping", title: "2. Shipping update", help: "Prepare this when you ship an order. Copy it from the order card and send it yourself from your support mailbox." },
   { kind: "received", title: "3. After delivery", help: "Use this after you confirm the parcel arrived. Ask for a review and an Instagram tag, then send it yourself." },
 ];
@@ -58,13 +60,13 @@ function EmailEditor({ kind, title, help }: (typeof editors)[number]) {
       const result = await response.json();
       if (!response.ok) throw Error(result.error || "Could not save this email.");
       setRevision(result.revision);
-      setNotice(kind === "confirmation" ? "Saved for future automatic confirmations." : "Draft saved. You can use it from an order card.");
+      setNotice(kind === "confirmation" || kind === "custom_confirmation" ? "Saved for future automatic confirmations." : "Draft saved. You can use it from an order card.");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not save this email.");
     } finally { setSaving(false); }
   }
 
-  const preview = kind === "confirmation" ? composeOrderEmail(previewOrder, template)
+  const preview = kind === "confirmation" || kind === "custom_confirmation" ? composeOrderEmail(previewOrder, template)
     : composeManualEmail(kind, previewOrder, template, { courierName: "India Post", trackingId: "AB123456789IN" });
   return <section className="studio-email-editor">
     <form className="paper-form studio-editor" onSubmit={(event) => void save(event)}>
@@ -75,10 +77,10 @@ function EmailEditor({ kind, title, help }: (typeof editors)[number]) {
           <input id={`email-${kind}-subject`} required maxLength={160} value={template.subject}
             onChange={(event) => { setTemplate({ ...template, subject: event.target.value }); setNotice(""); }} /></div>
         <div className="field"><label htmlFor={`email-${kind}-body`}>Message</label>
-          <textarea id={`email-${kind}-body`} required rows={kind === "confirmation" ? 22 : 18} maxLength={10000} value={template.body}
+          <textarea id={`email-${kind}-body`} required rows={kind === "confirmation" || kind === "custom_confirmation" ? 22 : 18} maxLength={10000} value={template.body}
             onChange={(event) => { setTemplate({ ...template, body: event.target.value }); setNotice(""); }} /></div>
-        <p className="quiet-note">Keep <code>{"{user_name}"}</code> and <code>{"{item_name}"}</code>. Item names appear in bold. {kind === "shipping" && <>Also keep <code>{"{courier_name}"}</code> and <code>{"{tracking_id}"}</code>.</>} Use <code>**words**</code> for other bold text.</p>
-        {kind === "confirmation" && <p className="quiet-note">Every confirmation includes a reminder to check the order in the customer profile. You can see it in the preview below.</p>}
+        <p className="quiet-note">Keep <code>{"{user_name}"}</code> and <code>{"{item_name}"}</code>. Item names appear in bold. {kind === "shipping" && <>Also keep <code>{"{courier_name}"}</code> and <code>{"{tracking_id}"}</code>.</>}{kind === "custom_confirmation" && <> Also keep <code>{"{making_time}"}</code> for the agreed custom timeline.</>} Use <code>**words**</code> for other bold text.</p>
+        {(kind === "confirmation" || kind === "custom_confirmation") && <p className="quiet-note">Every confirmation includes a reminder to check the order in the customer profile. You can see it in the preview below.</p>}
         {kind === "received" && <p className="quiet-note">Add your exact Instagram @username to this message when you have it.</p>}
         <div className="studio-email-actions">
           <button className="stitch-button" disabled={saving}><Save size={16} /> {saving ? "Saving…" : "Save email"}</button>
@@ -99,7 +101,7 @@ function EmailEditor({ kind, title, help }: (typeof editors)[number]) {
 export default function StudioEmails() {
   return <section className="studio-email-section">
     <div className="studio-section-heading"><div><h2>Order emails</h2>
-      <p>One automatic confirmation, then two messages you send yourself from support@campus-crochet.tech.</p></div></div>
+      <p>One automatic confirmation for each paid order (regular or custom), then two messages you send yourself from support@campus-crochet.tech.</p></div></div>
     {editors.map((editor) => <EmailEditor key={editor.kind} {...editor} />)}
   </section>;
 }

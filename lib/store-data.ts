@@ -8,18 +8,23 @@ import { draftProductFromRow, ProductDraftRow } from "./shop-drafts";
 
 export async function loadProducts(includeUnavailable = false): Promise<Product[]> {
   const columns = "product_id,slug,name,category,categories,short_description,full_description,price,discount_price,stock_quantity,packed_weight_grams,is_available,details,display_colors,revision,product_images(image_url,display_order)";
-  const fetchProducts = (withColorOptions: boolean) => {
+  const fetchProducts = (withColorOptions: boolean, withPrivateFilter: boolean) => {
     let query = adminDatabase().from("products")
       .select(withColorOptions ? columns.replace("display_colors,revision", "display_colors,color_options,revision") : columns)
       .not("slug", "is", null);
+    if (withPrivateFilter) query = query.eq("private_custom", false);
     if (!includeUnavailable) query = query.eq("is_available", true);
     return query.limit(1000);
   };
   let [result, sale] = await Promise.all([
-    fetchProducts(true),
+    fetchProducts(true, true),
     adminDatabase().from("site_runtime").select("sale_ends_at").eq("id", true).single(),
   ]);
-  if (result.error && /color_options/i.test(result.error.message)) result = await fetchProducts(false);
+  if (result.error && /color_options/i.test(result.error.message)) result = await fetchProducts(false, true);
+  if (result.error && /private_custom/i.test(result.error.message)) {
+    result = await fetchProducts(true, false);
+    if (result.error && /color_options/i.test(result.error.message)) result = await fetchProducts(false, false);
+  }
   if (result.error) throw result.error;
   if (sale.error) throw sale.error;
   const saleActive = !!sale.data.sale_ends_at && new Date(sale.data.sale_ends_at).getTime() > Date.now();

@@ -21,6 +21,7 @@ export type OrderRow = {
   fulfillment: string;
   provider_id: string | null;
   payment_id: string | null;
+  customOfferId: string | null;
   created_at: string;
   version: number;
 };
@@ -56,6 +57,7 @@ export function mapOrderRow(row: Record<string, unknown>): OrderRow {
     fulfillment: String(row.order_status || "pending"),
     provider_id: typeof row.razorpay_order_id === "string" ? row.razorpay_order_id : null,
     payment_id: typeof row.razorpay_payment_id === "string" ? row.razorpay_payment_id : null,
+    customOfferId: typeof row.custom_offer_id === "string" ? row.custom_offer_id : null,
     created_at: String(row.ordered_at || ""),
     version: Number(row.version || 0),
   };
