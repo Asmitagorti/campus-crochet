@@ -62,3 +62,9 @@ test("Kolkata is accepted for the verified Bidhannagar 700064 delivery PIN", () 
   assert.throws(() => parseCheckoutCustomer({ ...address, city: "Mumbai" }, "asha@gmail.com"), /town|city/i);
   assert.throws(() => parseCheckoutCustomer({ ...address, state: "MAHARASHTRA" }, "asha@gmail.com"), /state/i);
 });
+
+test("Kolkata is accepted for Narendrapur 700103", () => {
+  const address = { ...home, city: "Kolkata", state: "WEST BENGAL", deliveryPin: "700103" };
+  assert.equal(parseCheckoutCustomer(address, "asha@gmail.com").deliveryPin, "700103");
+  assert.throws(() => parseCheckoutCustomer({ ...address, city: "Mumbai" }, "asha@gmail.com"), /town|city/i);
+});

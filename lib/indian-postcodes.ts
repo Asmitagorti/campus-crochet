@@ -7,6 +7,7 @@ import postalPlaces from "./postal-places.json";
 // https://www.westbengalpost.gov.in/docs/kypm/BNCCblock.pdf
 const verifiedCityAliases: Record<string, string[]> = {
   "700064": ["Kolkata", "Bidhannagar"],
+  "700103": ["Kolkata"],
 };
 
 function normalizePlace(value: string): string {
