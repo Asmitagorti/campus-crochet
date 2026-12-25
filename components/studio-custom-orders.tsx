@@ -198,6 +198,8 @@ export default function StudioCustomOrders() {
         <div className="field"><label>Short story *</label><textarea required minLength={10} maxLength={1000} rows={4} value={piece.description} onChange={(event) => setPiece({ ...piece, description: event.target.value })} placeholder="Describe the finished piece, without the buyer’s private details" /></div>
         <div className="field"><label htmlFor="custom-gallery-photos"><Upload size={15} /> Finished photos (up to 8)</label><input id="custom-gallery-photos" type="file" multiple accept="image/jpeg,image/png,image/webp,image/avif" disabled={busy || piece.images.length >= 8} onChange={(event) => { void upload(event.target.files); event.currentTarget.value = ""; }} /></div>
         <div className="custom-admin-photos">{piece.images.map((url, index) => <div key={url}><img src={url} alt={`Finished piece photo ${index + 1}`} />
+          {index === 0 ? <span className="quiet-note">Cover photo</span> : <button type="button" className="text-link" onClick={() =>
+            setPiece({ ...piece, images: [url, ...piece.images.filter((_, position) => position !== index)] })}>Make cover</button>}
           <button type="button" className="text-link" onClick={() => setPiece({ ...piece, images: piece.images.filter((_, position) => position !== index) })}>Remove</button></div>)}</div>
         <label className="consent"><input type="checkbox" checked={piece.permissionConfirmed} onChange={(event) => setPiece({ ...piece, permissionConfirmed: event.target.checked })} />
           <span>I have the customer’s permission to show this finished piece. The photos and description contain no private details or reference pictures.</span></label>
