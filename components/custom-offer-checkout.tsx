@@ -7,6 +7,7 @@ import { ArrowRight, Check, LockKeyhole, ShieldCheck } from "lucide-react";
 import { useAuth } from "./auth-provider";
 import { money } from "@/lib/catalog";
 import { indianStates } from "@/lib/indian-states";
+import { deliveryChargePaise } from "@/lib/delivery-policy";
 
 type Offer = { id: string; name: string; description: string; timeline: string; pricePaise: number; status: string };
 type Attempt = { id: string; token: string; orderId: string; amount: number; currency: string;
@@ -202,8 +203,8 @@ export default function CustomOfferCheckout({ id, nonce }: { id: string; nonce?:
       {offer && <>
         <section className="paper-form custom-offer-summary"><span className="eyebrow">Agreed in Instagram DMs</span>
           <h2>{offer.name}</h2><p>{offer.description}</p>
-          <div className="custom-offer-facts"><span><strong>Final price</strong>{money(offer.pricePaise / 100)}</span>
-            <span><strong>Estimated making time</strong>{offer.timeline}</span><span><strong>Delivery</strong>Free</span></div>
+          <div className="custom-offer-facts"><span><strong>Piece price</strong>{money(offer.pricePaise / 100)}</span>
+            <span><strong>Estimated making time</strong>{offer.timeline}</span><span><strong>Delivery</strong>{deliveryChargePaise(offer.pricePaise, true) ? "₹30" : "Free"}</span></div>
           <p className="quiet-note">This is the private offer for {user.email}. Check the details before paying. If anything needs changing, DM us first.</p>
         </section>
         {receipt || offer.status === "paid" ? <section className="paper-form custom-offer-result"><Check /><h2>Custom order confirmed ♡</h2>
@@ -218,12 +219,12 @@ export default function CustomOfferCheckout({ id, nonce }: { id: string; nonce?:
             <p>Refresh this offer in a moment. If you need help, contact us with the offer link.</p>
             <button className="outline-button" onClick={() => void load()}>Refresh payment status</button></section>
           : <section className="paper-form custom-offer-form"><h2>Contact and delivery</h2>
-            <p className="form-intro">Your confirmation will go to {user.email}. Your final total is {money(offer.pricePaise / 100)}.</p>
+            <p className="form-intro">Your confirmation will go to {user.email}. Your final total is {money((offer.pricePaise + deliveryChargePaise(offer.pricePaise, true)) / 100)}.</p>
             <form onSubmit={(event) => void pay(event)}>
               <div className="field"><label htmlFor="custom-name">Full name *</label><input id="custom-name" name="name" required minLength={2} maxLength={80} autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} /></div>
               <div className="field"><label htmlFor="custom-phone">Indian mobile number *</label><input id="custom-phone" name="phone" required type="tel" pattern="(?:[+]91[ -]?)?[6-9](?:[ -]?[0-9]){9}" minLength={10} maxLength={24} autoComplete="tel" value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="9876543210" /></div>
               <div className="field"><label htmlFor="custom-delivery">Delivery option *</label><select id="custom-delivery" name="addressChoice" value={addressChoice} onChange={(event) => setAddressChoice(event.target.value as "Aditya Surampalem" | "Others")}>
-                <option value="Others">Home delivery · Free</option><option value="Aditya Surampalem">Aditya Surampalem · Free</option></select></div>
+                <option value="Others">Home delivery</option><option value="Aditya Surampalem">Aditya Surampalem</option></select></div>
               {addressChoice === "Others" && <>
                 <div className="field"><label htmlFor="custom-line1">Flat or house number, building *</label><input id="custom-line1" name="addressLine1" required minLength={3} maxLength={120} autoComplete="address-line1" value={addressLine1} onChange={(event) => setAddressLine1(event.target.value)} /></div>
                 <div className="field"><label htmlFor="custom-street">Area, street *</label><input id="custom-street" name="areaStreet" required minLength={3} maxLength={120} autoComplete="address-line2" value={areaStreet} onChange={(event) => setAreaStreet(event.target.value)} /></div>
@@ -237,7 +238,7 @@ export default function CustomOfferCheckout({ id, nonce }: { id: string; nonce?:
               <p className="quiet-note">Orders cannot be cancelled after payment. We do not offer voluntary returns or exchanges. <Link href="/policies#cancellations">Read the store policy</Link>.</p>
               <label className="consent"><input name="consent" type="checkbox" required /><span>I approve this custom design and price, and agree to my details being used to fulfil the order. <Link href="/privacy">Privacy details</Link></span></label>
               <label className="consent"><input name="saveDetails" type="checkbox" defaultChecked /><span>Save my contact and delivery details for next time.</span></label>
-              <button className="stitch-button full-button" disabled={busy || !scriptReady}>{busy ? "Opening secure checkout…" : `Pay securely · ${money(offer.pricePaise / 100)}`} <LockKeyhole size={16} /></button>
+              <button className="stitch-button full-button" disabled={busy || !scriptReady}>{busy ? "Opening secure checkout…" : `Pay securely · ${money((offer.pricePaise + deliveryChargePaise(offer.pricePaise, true)) / 100)}`} <LockKeyhole size={16} /></button>
               <p className="quiet-note"><ShieldCheck size={15} /> Payment is handled securely by Razorpay. We do not see your card or UPI details.</p>
             </form>
           </section>}

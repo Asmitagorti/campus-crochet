@@ -795,7 +795,7 @@ export default function Studio() {
         <section>
           <h2>Delivery pricing</h2>
           <div className="paper-form studio-editor">
-            <p><strong>Shipping is free</strong> for Aditya Surampalem and home delivery. Customers still enter a complete address and matching PIN for home delivery.</p>
+            <p><strong>Delivery is ₹30 on orders up to ₹750 and free above ₹750</strong> for Aditya Surampalem and home delivery. Customers still enter a complete address and matching PIN for home delivery.</p>
             <p>Customers choose a state and enter a matching Indian PIN. Checkout shows the final total before opening Razorpay. No rate or product weight setup is needed.</p>
             <p className="quiet-note">The shop pays shipping costs. Old PIN and weight rates remain in the database as history but are not charged.</p>
           </div>

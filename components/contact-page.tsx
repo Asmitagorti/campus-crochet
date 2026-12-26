@@ -216,7 +216,7 @@ export default function Contact() {
           },
           {
             q: "How will I get my order?",
-            a: "Shipping is free for every order. For home delivery, enter your complete address, state and matching PIN at checkout.",
+            a: "Delivery is ₹30 on orders up to ₹750 and free above ₹750 across India. For home delivery, enter your complete address, state and matching PIN at checkout.",
           },
           {
             q: "Can I ask for exact measurements?",

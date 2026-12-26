@@ -19,6 +19,7 @@ import { indianStates } from "@/lib/indian-states";
 import GiftPersonalizationForm, { personalizationSummary } from "./gift-personalization";
 import { defaultPersonalization, type GiftPersonalization } from "@/lib/personalization";
 import { cartColorsFor, defaultCartColor } from "@/lib/cart-colors";
+import { deliveryChargePaise } from "@/lib/delivery-policy";
 type PaymentResult = {
   razorpay_order_id: string;
   razorpay_payment_id: string;
@@ -123,6 +124,7 @@ export default function Checkout({
   const itemSignature = JSON.stringify(items.map((item) => [item.id, item.quantity, item.price]));
   const quoteKey = JSON.stringify([deliveryPin, state, city.trim(), itemSignature]);
   const liveQuote = addressChoice === "Others" && deliveryQuote?.key === quoteKey ? deliveryQuote.value : null;
+  const displayedDeliveryPaise = addressChoice === "Others" ? liveQuote?.deliveryPaise : deliveryChargePaise(Math.round(total * 100), false);
   function chosenColor(product: Product, index: number) {
     if (direct) return product.colorOptions?.find((option) => option.name === directColor)?.name || defaultCartColor(product);
     return cartColorsFor(product, cart[product.id] || 0, cartColors[product.id])[index] || defaultCartColor(product);
@@ -380,7 +382,7 @@ export default function Checkout({
             ...fields,
             consent: fields.consent === "on",
             saveDetails: fields.saveDetails === "on",
-            expectedAmount: addressChoice === "Others" ? liveQuote!.totalPaise : Math.round(total * 100),
+            expectedAmount: addressChoice === "Others" ? liveQuote!.totalPaise : Math.round(total * 100) + deliveryChargePaise(Math.round(total * 100), false),
             directBuy: !!buy,
             items: items.map((p) => ({ id: p.id, quantity: p.quantity })),
             personalizations: Object.fromEntries(items.map((p) => [p.id,
@@ -573,7 +575,7 @@ export default function Checkout({
                   }))}
                   <h3 className="checkout-contact-heading">Contact and delivery</h3>
                   <p className="form-intro">Signed in as {user.email}. Your order confirmation will go to this address.</p>
-                  <p className="quiet-note">Made to order · Free shipping · Dispatch in 5–7 working days after payment confirmation.</p>
+                  <p className="quiet-note">Made to order · ₹30 delivery, free above ₹750 · Dispatch in 5–7 working days after payment confirmation.</p>
                   <div className="field">
                     <label htmlFor="checkout-name">Full name *</label>
                     <input
@@ -619,8 +621,8 @@ export default function Checkout({
                   <div className="field">
                     <label htmlFor="address-choice">Delivery option *</label>
                     <select id="address-choice" name="addressChoice" value={addressChoice} onChange={(e) => setAddressChoice(e.target.value as "Aditya Surampalem" | "Others")}>
-                      <option value="Aditya Surampalem">Aditya Surampalem · Free</option>
-                      <option value="Others">Home delivery · Free</option>
+                      <option value="Aditya Surampalem">Aditya Surampalem</option>
+                      <option value="Others">Home delivery</option>
                     </select>
                   </div>
                   {addressChoice === "Others" && <>
@@ -677,7 +679,7 @@ export default function Checkout({
                   >
                     {busy
                       ? "Opening secure checkout…"
-                      : addressChoice === "Others" && !liveQuote ? "Enter a matching PIN to see total" : `Continue to Razorpay · ${money((addressChoice === "Others" ? liveQuote!.totalPaise : Math.round(total * 100)) / 100)}`}{" "}
+                      : addressChoice === "Others" && !liveQuote ? "Enter a matching PIN to see total" : `Continue to Razorpay · ${money((addressChoice === "Others" ? liveQuote!.totalPaise : Math.round(total * 100) + deliveryChargePaise(Math.round(total * 100), false)) / 100)}`}{" "}
                     <LockKeyhole size={16} />
                   </button>
                   <p className="quiet-note">
@@ -718,16 +720,16 @@ export default function Checkout({
               </div>
               <div className="total-line">
                 <span>Delivery</span>
-                <span>{addressChoice === "Others" && !liveQuote ? "Free · confirm PIN" : "Free"}</span>
+                <span>{displayedDeliveryPaise == null ? "Confirm PIN to see total" : displayedDeliveryPaise ? money(displayedDeliveryPaise / 100) : "Free"}</span>
               </div>
               <div className="total-line grand-total">
                 <strong>Total (INR)</strong>
-                <strong>{addressChoice === "Others" ? liveQuote ? money(liveQuote.totalPaise / 100) : "Pending delivery quote" : money(total)}</strong>
+                <strong>{addressChoice === "Others" ? liveQuote ? money(liveQuote.totalPaise / 100) : "Pending delivery quote" : money(total + deliveryChargePaise(Math.round(total * 100), false) / 100)}</strong>
               </div>
               <div className="pickup-note">
                 <MapPin size={20} />
                 <p>
-                  {addressChoice === "Others" ? "Shipping is free. Enter a town, state and matching Indian PIN before payment." : "Aditya Surampalem delivery is free."}
+                  ₹30 delivery on orders up to ₹750; free above ₹750. For home delivery, enter a town, state and matching Indian PIN before payment.
                 </p>
               </div>
               <Link className="text-link" href="/shop">

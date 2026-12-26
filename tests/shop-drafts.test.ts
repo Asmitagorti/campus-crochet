@@ -18,7 +18,7 @@ test("a saved draft product keeps its private catalogue details", () => {
   assert.equal(result.madeToOrder, true);
 });
 
-test("private checkout rehearsal includes free delivery and the active sale price", () => {
+test("private checkout rehearsal includes delivery and the active sale price", () => {
   const product = draftProductFromRow({ draft_id: "sample-id", slug: "blue-bag", revision: 3,
     data: { name: "Blue bag", categories: ["Bags"], description: "Handmade bag",
       price: 550, discountPrice: 450, active: true, gallery: ["first"] } });
@@ -26,9 +26,9 @@ test("private checkout rehearsal includes free delivery and the active sale pric
   assert.equal(draftPreviewProduct(product, false).price, 550);
   assert.equal(draftPreviewProduct(product, false).regularPrice, null);
   assert.deepEqual(previewCheckoutTotal([{ price: 499, quantity: 1 }], "Others"),
-    { subtotalPaise: 49900, deliveryPaise: 0, totalPaise: 49900 });
+    { subtotalPaise: 49900, deliveryPaise: 3000, totalPaise: 52900 });
   assert.deepEqual(previewCheckoutTotal([{ price: 250, quantity: 2 }], "Others"),
-    { subtotalPaise: 50000, deliveryPaise: 0, totalPaise: 50000 });
+    { subtotalPaise: 50000, deliveryPaise: 3000, totalPaise: 53000 });
   assert.deepEqual(previewCheckoutTotal([{ price: 250, quantity: 1 }], "Aditya Surampalem"),
-    { subtotalPaise: 25000, deliveryPaise: 0, totalPaise: 25000 });
+    { subtotalPaise: 25000, deliveryPaise: 3000, totalPaise: 28000 });
 });

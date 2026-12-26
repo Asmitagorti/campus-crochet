@@ -1,7 +1,7 @@
 export function deliveryChargePaise(subtotalPaise: number, homeDelivery: boolean): number {
   if (!Number.isSafeInteger(subtotalPaise) || subtotalPaise < 0) throw Error("Invalid order subtotal.");
   void homeDelivery;
-  return 0;
+  return subtotalPaise > 75000 ? 0 : 3000;
 }
 
 type QuotedAmounts = {

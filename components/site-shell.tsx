@@ -346,8 +346,8 @@ export default function SiteShell({
   const showSale = !!saleEndsAt && catalog.some((product) => product.regularPrice != null) &&
     remaining !== null;
   const announcementText = showSale
-    ? "Opening month offer ✦ Special prices on selected pieces ✦ Free shipping ✦ Handwritten gift card available ✦ Made to order ✦"
-    : "Free shipping ✦ Handwritten gift card available ✦ Made to order ✦ Dispatch in 5–7 working days ✦";
+    ? "Opening month offer ✦ Special prices on selected pieces ✦ ₹30 delivery, free above ₹750 ✦ Handwritten gift card available ✦ Made to order ✦"
+    : "₹30 delivery, free above ₹750 ✦ Handwritten gift card available ✦ Made to order ✦ Dispatch in 5–7 working days ✦";
   return (
     <ShopContext.Provider
       value={{
@@ -629,7 +629,7 @@ export default function SiteShell({
                         <strong>Subtotal</strong>
                         <strong>{money(total)}</strong>
                       </div>
-                      <p>Shipping is free for every order. Each piece is made after you order.</p>
+                      <p>Delivery is ₹30 on orders up to ₹750 and free above ₹750. Each piece is made after you order.</p>
                       <Link
                         className="stitch-button full-button"
                         href="/checkout"

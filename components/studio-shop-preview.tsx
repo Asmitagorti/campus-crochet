@@ -70,7 +70,7 @@ export default function StudioShopPreview({ products, settings, journey, email, 
     finally { setBusy(false); }
   }
   return <div className="shop-preview">
-    <div className="shop-preview-banner"><strong>Private shop preview</strong><span>{visible.some((item) => item.regularPrice != null) ? "Opening month offer · " : ""}Free shipping · Draft changes only · No orders or payments</span></div>
+    <div className="shop-preview-banner"><strong>Private shop preview</strong><span>{visible.some((item) => item.regularPrice != null) ? "Opening month offer · " : ""}₹30 delivery, free above ₹750 · Draft changes only · No orders or payments</span></div>
     <nav className="shop-preview-nav" aria-label="Preview pages">
       {(["home", "shop", "bag", "about", "journey", "contact"] as const).map((page) =>
         <button type="button" key={page} className={view === page ? "selected" : ""} onClick={() => setView(page)}>
@@ -129,7 +129,7 @@ export default function StudioShopPreview({ products, settings, journey, email, 
           <div className="field"><label htmlFor="preview-name">Full name *</label><input id="preview-name" name="name" required minLength={2} maxLength={80} /></div>
           <div className="field"><label htmlFor="preview-phone">Indian mobile number (+91) *</label><input id="preview-phone" name="phone" type="tel" required pattern="(?:[+]91[ -]?)?[6-9](?:[ -]?[0-9]){9}" maxLength={24} placeholder="9876543210 or +91 9876543210" /></div>
           <div className="field"><label htmlFor="preview-choice">Delivery option *</label><select id="preview-choice" value={addressChoice} onChange={(event) => { setAddressChoice(event.target.value as typeof addressChoice); setQuote(null); }}>
-            <option value="Aditya Surampalem">Aditya Surampalem · Free</option><option value="Others">Home delivery · Free</option></select></div>
+            <option value="Aditya Surampalem">Aditya Surampalem</option><option value="Others">Home delivery</option></select></div>
           {addressChoice === "Others" && <>
             <div className="field"><label htmlFor="preview-house">Flat or house number, building *</label><input id="preview-house" name="addressLine1" required minLength={3} maxLength={120} /></div>
             <div className="field"><label htmlFor="preview-street">Area, street *</label><input id="preview-street" name="areaStreet" required minLength={3} maxLength={120} /></div>

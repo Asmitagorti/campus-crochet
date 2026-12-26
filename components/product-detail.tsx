@@ -182,7 +182,7 @@ export default function ProductDetail({ product: p }: { product: Product }) {
             </span>
           </div>
           <p className="quiet-note">
-            Made to order with free shipping. Dispatch in 5–7 working days.
+            Made to order. ₹30 delivery, free above ₹750. Dispatch in 5–7 working days.
           </p>
         </section>
       </div>
@@ -245,7 +245,7 @@ export default function ProductDetail({ product: p }: { product: Product }) {
                 ...specifications,
                 ["Construction", "Hand crocheted"],
                 ["Availability", availability(p)],
-                ["Delivery", "Free shipping; made to order, dispatched in 5–7 working days"],
+                ["Delivery", "₹30 on orders up to ₹750; free above ₹750 across India"],
               ].map(([key, value]) => (
                 <div key={key}>
                   <dt>{key}</dt>
