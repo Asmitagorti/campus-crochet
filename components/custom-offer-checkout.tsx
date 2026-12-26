@@ -8,10 +8,12 @@ import { useAuth } from "./auth-provider";
 import { money } from "@/lib/catalog";
 import { indianStates } from "@/lib/indian-states";
 import { deliveryChargePaise } from "@/lib/delivery-policy";
+import { GiftDetailsFields } from "./gift-personalization";
+import type { GiftPersonalization } from "@/lib/personalization";
 
 type Offer = { id: string; name: string; description: string; timeline: string; pricePaise: number; status: string };
-type Attempt = { id: string; token: string; orderId: string; amount: number; currency: string;
-  key: string; accountId?: string; payment?: PaymentResult };
+type Attempt = { id: string; token: string; orderId: string | null; amount: number; currency: string;
+  key: string | null; accountId?: string; payment?: PaymentResult };
 type PaymentResult = { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string };
 type RazorpayWindow = { Razorpay?: new (options: Record<string, unknown>) => {
   open: () => void; on: (name: string, callback: () => void) => void } };
@@ -36,6 +38,9 @@ export default function CustomOfferCheckout({ id, nonce }: { id: string; nonce?:
   const [state, setState] = useState("");
   const [deliveryPin, setDeliveryPin] = useState("");
   const [landmark, setLandmark] = useState("");
+  const [personalization, setPersonalization] = useState<GiftPersonalization>({
+    color: "As pictured", recipientName: "", occasion: "", message: "", hidePrice: false,
+  });
   const key = useRef<string>("");
   const storageKey = `campus-custom-payment:${id}`;
 
@@ -52,18 +57,22 @@ export default function CustomOfferCheckout({ id, nonce }: { id: string; nonce?:
     try {
       const response = await fetch(`/api/custom-orders/offer/${id}`, {
         headers: { Authorization: `Bearer ${await token()}` }, cache: "no-store",
+        signal: AbortSignal.timeout(15000),
       });
       const result = await response.json();
       if (!response.ok) throw Error(result.error || "Could not open your private offer.");
       setOffer(result.offer);
       if (result.attempt) {
-        setAttempt((previous) => previous?.accountId === user.uid && previous.id === result.attempt.id ? previous
-          : { ...result.attempt, accountId: user.uid });
+        setAttempt((previous) => ({ ...result.attempt, accountId: user.uid,
+          payment: previous?.accountId === user.uid && previous.id === result.attempt.id ? previous.payment : undefined }));
+      } else {
+        setAttempt(null);
+        try { sessionStorage.removeItem(storageKey); } catch { /* Storage may be unavailable. */ }
       }
       setError("");
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not open your private offer."); }
     finally { setLoading(false); }
-  }, [id, token, user]);
+  }, [id, storageKey, token, user]);
 
   useEffect(() => {
     setOffer(null); setAttempt(null); setReceipt(null); setError("");
@@ -149,6 +158,7 @@ export default function CustomOfferCheckout({ id, nonce }: { id: string; nonce?:
   }
 
   function openPayment(current: Attempt) {
+    if (!current.orderId || !current.key) { setError("Payment is still being prepared. Please try again in a moment."); return; }
     const Razorpay = (window as unknown as RazorpayWindow).Razorpay;
     if (!Razorpay) { setError("Secure checkout is still loading. Please try again shortly."); return; }
     setBusy(true); setPaymentLocked(true); setNotice(""); setError("");
@@ -170,23 +180,43 @@ export default function CustomOfferCheckout({ id, nonce }: { id: string; nonce?:
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Checkout could not open."); setBusy(false); setPaymentLocked(false); }
   }
 
+  async function preparePayment(current: Attempt) {
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const response = await fetch(`/api/custom-orders/offer/${id}/prepare`, { method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${await token()}` },
+        body: JSON.stringify({ id: current.id, token: current.token }), signal: AbortSignal.timeout(30000) });
+      const result = await response.json();
+      if (!response.ok) throw Error(result.error || "Payment could not be prepared.");
+      const prepared = { ...result, accountId: user?.uid } as Attempt;
+      remember(prepared);
+      openPayment(prepared);
+    } catch (cause) { setBusy(false); await load();
+      setError(cause instanceof Error && cause.name === "TimeoutError"
+        ? "Payment took too long to open. Check this attempt and try again in a moment."
+        : cause instanceof Error ? cause.message : "Payment could not be prepared."); }
+  }
+
   async function pay(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!offer || !scriptReady || attempt) return;
-    setBusy(true); setPaymentLocked(true); setError(""); setNotice("");
+    setBusy(true); setError(""); setNotice("");
     const fields = Object.fromEntries(new FormData(event.currentTarget));
     try {
       const response = await fetch(`/api/custom-orders/offer/${id}/checkout`, { method: "POST",
         headers: { "Content-Type": "application/json", "Idempotency-Key": key.current,
           Authorization: `Bearer ${await token()}` },
         body: JSON.stringify({ ...fields, consent: fields.consent === "on", saveDetails: fields.saveDetails === "on",
-          expectedAmount: offer.pricePaise }) });
+          expectedAmount: offer.pricePaise, personalization }), signal: AbortSignal.timeout(30000) });
       const data = await response.json();
       if (!response.ok) throw Error(data.error || "Checkout could not begin.");
       if (data.paid) { await readReceipt(data); setBusy(false); setPaymentLocked(false); return; }
       remember(data); openPayment(data);
-    } catch (cause) { setError(cause instanceof Error ? cause.message : "Checkout could not begin.");
-      key.current = crypto.randomUUID(); setBusy(false); setPaymentLocked(false); }
+    } catch (cause) { key.current = crypto.randomUUID(); setBusy(false); setPaymentLocked(false); await load();
+      setError(cause instanceof Error && cause.name === "TimeoutError"
+      ? "Payment took too long to open. Check this offer for an existing attempt before trying again."
+      : cause instanceof Error ? cause.message : "Checkout could not begin.");
+    }
   }
 
   return <main className="page-wrap custom-offer-page">
@@ -213,8 +243,9 @@ export default function CustomOfferCheckout({ id, nonce }: { id: string; nonce?:
           : attempt && attempt.accountId === user.uid ? <section className="paper-form custom-offer-result"><h2>Your payment attempt</h2>
             <p>Reference: {attempt.id}. Continue it, or check its status before starting a new one.</p>
             {attempt.payment ? <button className="stitch-button" disabled={busy} onClick={() => void verify(attempt, attempt.payment!)}>Retry verification</button>
-              : <button className="stitch-button" disabled={busy} onClick={() => openPayment(attempt)}>Continue payment</button>}
-            <button className="outline-button" disabled={busy} onClick={() => void cancel(attempt)}>Check status / cancel attempt</button></section>
+              : attempt.orderId ? <button className="stitch-button" disabled={busy} onClick={() => openPayment(attempt)}>Continue payment</button>
+              : <button className="stitch-button" disabled={busy} onClick={() => void preparePayment(attempt)}>{busy ? "Preparing payment…" : "Try opening payment"}</button>}
+            {attempt.orderId && <button className="outline-button" disabled={busy} onClick={() => void cancel(attempt)}>Check status / cancel attempt</button>}</section>
           : offer.status === "pending" ? <section className="paper-form custom-offer-result"><h2>Payment is being prepared</h2>
             <p>Refresh this offer in a moment. If you need help, contact us with the offer link.</p>
             <button className="outline-button" onClick={() => void load()}>Refresh payment status</button></section>
@@ -234,6 +265,12 @@ export default function CustomOfferCheckout({ id, nonce }: { id: string; nonce?:
                 <div className="form-columns"><div className="field"><label htmlFor="custom-pin">PIN code *</label><input id="custom-pin" name="deliveryPin" inputMode="numeric" required pattern="[1-9][0-9]{5}" maxLength={6} autoComplete="postal-code" value={deliveryPin} onChange={(event) => setDeliveryPin(event.target.value.replace(/\D/g, "").slice(0, 6))} /><small>We check that the PIN matches your town and state.</small></div>
                   <div className="field"><label htmlFor="custom-landmark">Landmark (optional)</label><input id="custom-landmark" name="landmark" maxLength={120} value={landmark} onChange={(event) => setLandmark(event.target.value)} /></div></div>
               </>}
+              <section className="gift-personalization" aria-label="Personalize your custom order">
+                <div className="checkout-personalization-intro"><span className="eyebrow">The personal touch</span>
+                  <h3>Make this piece yours</h3>
+                  <p>Your custom design is already agreed. Add a name, occasion or message for a complimentary handwritten card.</p></div>
+                <GiftDetailsFields id={`custom-${id}`} value={personalization} onChange={setPersonalization} />
+              </section>
               <div className="honeypot" aria-hidden="true"><input name="website" tabIndex={-1} autoComplete="off" aria-label="Website" /></div>
               <p className="quiet-note">Orders cannot be cancelled after payment. We do not offer voluntary returns or exchanges. <Link href="/policies#cancellations">Read the store policy</Link>.</p>
               <label className="consent"><input name="consent" type="checkbox" required /><span>I approve this custom design and price, and agree to my details being used to fulfil the order. <Link href="/privacy">Privacy details</Link></span></label>

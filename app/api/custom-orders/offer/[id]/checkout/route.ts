@@ -10,6 +10,7 @@ import { saveCheckoutDetails } from "@/lib/saved-checkout";
 import { guard, text, errorResponse } from "@/lib/forms";
 import { readJsonBody } from "@/lib/request-body";
 import type { OrderRow } from "@/lib/order-row";
+import { parseCustomGiftPersonalization } from "@/lib/personalization";
 
 export const runtime = "nodejs";
 const uuid = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i;
@@ -27,15 +28,20 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     const key = text(request.headers.get("idempotency-key"), 80);
     if (!uuid.test(key)) throw Error("Please refresh checkout and try again.");
     const { data: offer, error } = await adminDatabase().from("custom_offers")
-      .select("id,customer_email,name,timeline,price_paise,status")
+      .select("id,product_id,customer_email,name,timeline,price_paise,status")
       .eq("id", offerId).maybeSingle();
     if (error) throw error;
     if (!offer || !canAccessOffer(offer.customer_email, user.email) || offer.status === "withdrawn")
       throw Error("Private offer not found for this Google account.");
     if (!Number.isSafeInteger(body.expectedAmount) || body.expectedAmount !== offer.price_paise)
       throw Error("The custom price changed. Refresh before paying.");
+    const { data: product, error: productError } = await adminDatabase().from("products")
+      .select("slug").eq("product_id", offer.product_id).single();
+    if (productError) throw productError;
+    if (!product?.slug) throw Error("This custom piece is unavailable. Please contact the studio.");
+    const personalizations = { [product.slug]: [parseCustomGiftPersonalization(body.personalization)] };
     const customer = { ...parseCheckoutCustomer(body, user.email), customTimeline: offer.timeline,
-      customOfferId: offerId, directBuy: true };
+      customOfferId: offerId, directBuy: true, personalizations };
     const fingerprint = createHash("sha256").update(JSON.stringify({ customer, offerId })).digest("hex");
     razorpayKeys();
     let row = await orderByKey(key);

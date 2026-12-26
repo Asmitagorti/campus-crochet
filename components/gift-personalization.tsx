@@ -23,6 +23,14 @@ export default function GiftPersonalizationForm({ product, number, quantity, val
     <p className="gift-fixed-colour"><span>Colour chosen in the shop</span>
       {selected && <span className="gift-selected-swatch" style={{ background: selected.hex }} aria-hidden="true" />}
       <strong>{value.color}</strong></p>
+    <GiftDetailsFields id={id} value={value} onChange={onChange} />
+  </section>;
+}
+
+export function GiftDetailsFields({ id, value, onChange }: {
+  id: string; value: GiftPersonalization; onChange: (value: GiftPersonalization) => void;
+}) {
+  return <>
     <div className="field"><label htmlFor={`recipient-${id}`}>Who is this for? <span>(optional)</span></label>
       <input id={`recipient-${id}`} value={value.recipientName} maxLength={60} placeholder="Their name"
         onChange={(event) => onChange({ ...value, recipientName: event.target.value })} /></div>
@@ -48,7 +56,7 @@ export default function GiftPersonalizationForm({ product, number, quantity, val
       <small>Campus Crochet</small>
     </div>}
     {(value.recipientName || value.occasion || value.message) && <p className="gift-preview-note">A preview of your words; your real card will be handwritten.</p>}
-  </section>;
+  </>;
 }
 
 export function personalizationSummary(value: GiftPersonalization) {

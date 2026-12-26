@@ -1,13 +1,22 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Product } from "../lib/catalog";
-import { colorGallery, defaultPersonalization, parseColorOptions, parseOrderPersonalizations, productCover, productGallery, withColorGallery } from "../lib/personalization";
+import { colorGallery, defaultPersonalization, parseColorOptions, parseCustomGiftPersonalization, parseOrderPersonalizations, productCover, productGallery, savedPersonalizations, withColorGallery } from "../lib/personalization";
 
 const octopus = { id: "octopus", name: "Little Octopus", colorOptions: [
   { name: "Lavender", hex: "#bd9bd2", image: "https://example.com/lavender.jpg" },
   { name: "Pink", hex: "#eeb2c8", image: "https://example.com/pink.jpg" },
 ] } as Product;
 const bunny = { id: "bunny", name: "Bunny", colorOptions: [] } as unknown as Product;
+
+test("private custom gift choices can be saved and read with the order item", () => {
+  const slug = "private-custom-123";
+  const choice = parseCustomGiftPersonalization({ color: "As pictured", recipientName: "Ananya",
+    occasion: "Birthday", message: "Happy birthday!", hidePrice: true });
+  assert.deepEqual(savedPersonalizations({ personalizations: { [slug]: [choice] } }, slug), [choice]);
+  assert.throws(() => parseCustomGiftPersonalization({ ...choice, color: "Pink" }), /agreed custom design/);
+  assert.throws(() => parseCustomGiftPersonalization({ ...choice, message: "x".repeat(281) }), /gift message/);
+});
 
 test("gift details stay separate for two pieces of the same design", () => {
   const choices = parseOrderPersonalizations({ octopus: [

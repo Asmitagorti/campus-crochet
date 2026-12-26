@@ -29,10 +29,10 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     return Response.json({ offer: {
       id: offer.id, name: offer.name, description: offer.description, timeline: offer.timeline,
       pricePaise: offer.price_paise, status: offer.status,
-    }, attempt: pending?.razorpay_order_id && pending.user_id === user.uid ? {
+    }, attempt: pending && pending.user_id === user.uid ? {
       id: pending.order_id, token: pending.checkout_key, orderId: pending.razorpay_order_id,
       amount: Math.round(Number(pending.total_price) * 100), currency: "INR", key,
-    } : null, preparing: !!pending && !pending.razorpay_order_id },
+    } : null },
     { headers: { "Cache-Control": "no-store" } });
   } catch (error) { return errorResponse(error, 404); }
 }

@@ -93,6 +93,18 @@ export function parseOrderPersonalizations(
   return result;
 }
 
+export function parseCustomGiftPersonalization(raw: unknown): GiftPersonalization {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw Error("Please check your gift choices.");
+  const row = raw as Record<string, unknown>;
+  if (row.color !== "As pictured") throw Error("The agreed custom design cannot be changed at checkout.");
+  const recipientName = cleanText(row.recipientName, "recipient's name", 60);
+  const occasion = cleanText(row.occasion, "occasion", 40);
+  const message = cleanMessage(row.message);
+  if (occasion && !occasions.includes(occasion as typeof occasions[number])) throw Error("Please choose an occasion from the list.");
+  if (typeof row.hidePrice !== "boolean") throw Error("Please check the gift packaging choice.");
+  return { color: "As pictured", recipientName, occasion, message, hidePrice: row.hidePrice };
+}
+
 export function savedPersonalizations(snapshot: Record<string, unknown>, slug: string): GiftPersonalization[] {
   const saved = snapshot.personalizations;
   if (!saved || typeof saved !== "object" || Array.isArray(saved)) return [];
